@@ -1,0 +1,1357 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TT Serve Toss Height Analyzer — ITTF 16cm Rule</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            slate: {
+              850: '#151e2e',
+              925: '#0b111e',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Custom scrollbar for serve history */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.5);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(71, 85, 105, 0.7);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(100, 116, 139, 0.9);
+    }
+    /* Custom range slider styling */
+    input[type=range] {
+      -webkit-appearance: none;
+      background: transparent;
+    }
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      height: 16px;
+      width: 16px;
+      border-radius: 50%;
+      background: #38bdf8;
+      cursor: pointer;
+      margin-top: -6px;
+      box-shadow: 0 0 8px rgba(56, 189, 248, 0.6);
+    }
+    input[type=range]::-webkit-slider-runnable-track {
+      width: 100%;
+      height: 4px;
+      cursor: pointer;
+      background: #334155;
+      border-radius: 2px;
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans antialiased min-h-screen flex flex-col selection:bg-sky-500 selection:text-white">
+
+  <!-- Top Navigation / Header -->
+  <header class="border-b border-slate-800/80 bg-slate-900/80 backdrop-blur-md sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <!-- Custom SVG Logo: Table Tennis Paddle + Ball Trajectory -->
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-sky-500/20 shrink-0">
+          <svg class="w-6 h-6 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="17" cy="5" r="2.5" fill="currentColor" />
+            <path d="M17 9v6M15 11l2-2 2 2" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M4 19h16" stroke-linecap="round"/>
+            <path d="M12 19v-3" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-white flex items-center gap-2">
+            TT Toss Vision
+            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-sky-500/15 text-sky-400 border border-sky-500/30">
+              ITTF 16.0 cm Rule
+            </span>
+          </h1>
+          <p class="text-xs text-slate-400 hidden sm:block">Optical Serve Toss Height Calibration &amp; Real-Time Tracking</p>
+        </div>
+      </div>
+
+      <!-- Input Source Controls -->
+      <div class="flex items-center gap-2">
+        <button id="btnStartCam" class="px-3 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 active:scale-[0.98] text-white text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 shadow-md shadow-sky-600/20">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+          </svg>
+          <span>Live Camera</span>
+        </button>
+
+        <button id="btnSwitchCam" title="Switch Front/Rear Camera" class="hidden p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+          </svg>
+        </button>
+
+        <label class="cursor-pointer px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs sm:text-sm font-medium transition flex items-center gap-1.5">
+          <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
+          </svg>
+          <span class="hidden md:inline">Upload Video</span>
+          <span class="md:hidden">Video</span>
+          <input id="videoUpload" type="file" accept="video/*" class="hidden" />
+        </label>
+
+        <button id="btnSimMode" class="px-3 py-2 rounded-xl bg-indigo-600/20 hover:bg-indigo-600/30 text-indigo-300 border border-indigo-500/40 text-xs sm:text-sm font-semibold transition flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+          </svg>
+          <span>Demo Sim</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+    <!-- Left Column: Video/Canvas Stage & Live Telemetry (8 cols on desktop) -->
+    <div class="lg:col-span-8 flex flex-col gap-4">
+
+      <!-- Status Banner / Instruction Bar -->
+      <div id="instructionBanner" class="rounded-2xl bg-slate-900 border border-slate-800 p-3.5 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <span id="stepBadge" class="px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-400 border border-amber-500/30 text-xs font-bold uppercase tracking-wider">
+            Step 1: Calibrate
+          </span>
+          <p id="instructionText" class="text-xs sm:text-sm text-slate-200 font-medium">
+            Click two points on the video to mark the <strong class="text-amber-300">top of the net</strong> and <strong class="text-amber-300">table surface</strong> (15.25 cm).
+          </p>
+        </div>
+        <div class="flex items-center gap-2 text-xs font-mono text-slate-400">
+          <span id="fpsCounter">0 FPS</span>
+          <span>•</span>
+          <span id="scaleReadout" class="text-amber-400 font-semibold">Uncalibrated</span>
+        </div>
+      </div>
+
+      <!-- Interactive Canvas Viewport -->
+      <div id="canvasContainer" class="relative w-full aspect-video bg-slate-900 rounded-2xl overflow-hidden border border-slate-800 shadow-2xl select-none group">
+        <!-- Hidden source video element -->
+        <video id="sourceVideo" playsinline muted loop class="hidden"></video>
+        <!-- Main display & computer vision canvas -->
+        <canvas id="visionCanvas" class="w-full h-full block cursor-crosshair"></canvas>
+
+        <!-- Simulated Serve Floating Trigger (visible only in Demo Sim mode) -->
+        <div id="simControlsOverlay" class="hidden absolute bottom-4 left-4 z-20 flex flex-wrap items-center gap-2 bg-slate-950/85 backdrop-blur-md p-2 rounded-xl border border-slate-700/80">
+          <span class="text-[11px] font-semibold text-indigo-300 px-1.5">Simulate Serve:</span>
+          <button data-sim-height="12.5" class="sim-toss-btn px-2.5 py-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/40 text-xs font-semibold transition">
+            Low Toss (~12.5 cm)
+          </button>
+          <button data-sim-height="19.5" class="sim-toss-btn px-2.5 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 text-xs font-semibold transition">
+            Legal Toss (~19.5 cm)
+          </button>
+          <button data-sim-height="28.0" class="sim-toss-btn px-2.5 py-1.5 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-500/40 text-xs font-semibold transition">
+            High Toss (~28.0 cm)
+          </button>
+        </div>
+
+        <!-- Video Playback Controls (visible when uploaded video is active) -->
+        <div id="videoPlaybackOverlay" class="hidden absolute bottom-4 left-4 z-20 flex items-center gap-2 bg-slate-950/85 backdrop-blur-md p-2 rounded-xl border border-slate-700/80">
+          <button id="btnPlayPauseVideo" class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white">
+            Pause
+          </button>
+          <button id="btnSlowMoVideo" class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-sky-300">
+            0.5x Speed
+          </button>
+        </div>
+
+        <!-- Live Toss Result Verdict HUD Badge (Top Right of Canvas) -->
+        <div id="verdictHud" class="absolute top-4 right-4 z-20 bg-slate-950/85 backdrop-blur-md border border-slate-700/80 rounded-2xl p-3.5 min-w-[190px] shadow-xl transition-all">
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Current Toss</span>
+            <span id="trackingStateDot" class="w-2.5 h-2.5 rounded-full bg-slate-600" title="Ball Tracking Status"></span>
+          </div>
+          <div class="flex items-baseline gap-1.5">
+            <span id="hudHeightCm" class="text-3xl font-extrabold font-mono text-white">0.0</span>
+            <span class="text-sm font-semibold text-slate-400">cm</span>
+          </div>
+          <div id="hudNetRatio" class="text-xs font-mono text-slate-400 mt-0.5">
+            0.00x Net Height
+          </div>
+          <div id="hudVerdictBadge" class="mt-2.5 px-2.5 py-1 rounded-lg text-center text-xs font-bold tracking-wide bg-slate-800 text-slate-300 border border-slate-700">
+            AWAITING TOSS
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Action Bar Below Canvas -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <button id="btnModeCalibrate" class="p-3 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
+          </svg>
+          <span>1. Calibrate Net</span>
+        </button>
+
+        <button id="btnModeSampleBall" class="p-3 rounded-xl bg-slate-800 hover:bg-slate-750 border border-slate-700 text-slate-200 text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition">
+          <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01"/>
+          </svg>
+          <span>2. Pick Ball Color</span>
+        </button>
+
+        <button id="btnResetToss" class="p-3 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition shadow-md shadow-sky-600/20">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+          </svg>
+          <span>Next Serve / Reset</span>
+        </button>
+
+        <button id="btnRecordServe" class="p-3 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-300 text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+          </svg>
+          <span>Log Current Toss</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Right Column: Calibration Settings, Vision Tuning & Serve History (4 cols on desktop) -->
+    <div class="lg:col-span-4 flex flex-col gap-5">
+
+      <!-- Card 1: Calibration Parameters -->
+      <section class="rounded-2xl bg-slate-900 border border-slate-800 p-4 sm:p-5">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-sm font-bold uppercase tracking-wider text-slate-300 flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+            Net Reference Calibration
+          </h2>
+          <button id="btnClearCalibration" class="text-xs text-slate-400 hover:text-amber-300 underline">Reset Points</button>
+        </div>
+
+        <div class="space-y-3">
+          <div>
+            <label for="refHeightInput" class="block text-xs font-medium text-slate-400 mb-1">
+              Reference Object Height (cm)
+            </label>
+            <div class="flex items-center gap-2">
+              <input id="refHeightInput" type="number" step="0.05" min="1" max="200" value="15.25"
+                class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm font-mono text-white focus:outline-none focus:border-amber-400" />
+              <button data-ref-preset="15.25" class="ref-preset-btn px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-mono text-amber-300 border border-slate-700 shrink-0" title="Standard ITTF Net Height">
+                Net 15.25
+              </button>
+              <button data-ref-preset="76.0" class="ref-preset-btn px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-mono text-slate-300 border border-slate-700 shrink-0" title="Standard Table Height">
+                Table 76
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2 pt-1 text-xs">
+            <div class="p-2.5 rounded-xl bg-slate-950/70 border border-slate-800/80">
+              <span class="text-slate-500 block">Pixel Span</span>
+              <span id="calPixelDist" class="font-mono font-bold text-slate-200">— px</span>
+            </div>
+            <div class="p-2.5 rounded-xl bg-slate-950/70 border border-slate-800/80">
+              <span class="text-slate-500 block">Scale Factor</span>
+              <span id="calPxPerCm" class="font-mono font-bold text-amber-400">— px/cm</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Card 2: Ball Color & Vision Tracking Settings -->
+      <section class="rounded-2xl bg-slate-900 border border-slate-800 p-4 sm:p-5">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-sm font-bold uppercase tracking-wider text-slate-300 flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-sky-400"></span>
+            Ball Vision Tracker
+          </h2>
+          <div class="flex items-center gap-2">
+            <span class="text-[11px] text-slate-400">Target:</span>
+            <span id="targetColorSwatch" class="w-5 h-5 rounded-full border-2 border-white shadow-sm" style="background-color: rgb(255, 140, 20);"></span>
+          </div>
+        </div>
+
+        <!-- Ball Color Presets -->
+        <div class="grid grid-cols-2 gap-2 mb-4">
+          <button id="presetOrangeBall" class="px-3 py-2 rounded-xl bg-orange-500/15 hover:bg-orange-500/25 border border-orange-500/40 text-orange-300 text-xs font-semibold flex items-center justify-center gap-2 transition">
+            <span class="w-3 h-3 rounded-full bg-orange-500 inline-block"></span>
+            Orange 3-Star
+          </button>
+          <button id="presetWhiteBall" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-semibold flex items-center justify-center gap-2 transition">
+            <span class="w-3 h-3 rounded-full bg-white inline-block"></span>
+            White 3-Star
+          </button>
+        </div>
+
+        <!-- Sliders -->
+        <div class="space-y-3.5 text-xs">
+          <div>
+            <div class="flex justify-between text-slate-400 mb-1">
+              <span>Color Match Tolerance</span>
+              <span id="toleranceVal" class="font-mono text-sky-400">45</span>
+            </div>
+            <input id="toleranceSlider" type="range" min="10" max="110" value="45" class="w-full" />
+          </div>
+
+          <div>
+            <div class="flex justify-between text-slate-400 mb-1">
+              <span>Min Ball Blob Size (px)</span>
+              <span id="minPixelsVal" class="font-mono text-sky-400">12</span>
+            </div>
+            <input id="minPixelsSlider" type="range" min="4" max="80" value="12" class="w-full" />
+          </div>
+
+          <div class="pt-1 flex items-center justify-between">
+            <label for="autoDetectToggle" class="text-slate-300 font-medium cursor-pointer select-none">
+              Auto-Log Completed Tosses
+            </label>
+            <input id="autoDetectToggle" type="checkbox" checked class="w-4 h-4 rounded accent-sky-500 cursor-pointer" />
+          </div>
+        </div>
+      </section>
+
+      <!-- Card 3: Serve Toss History Log -->
+      <section class="rounded-2xl bg-slate-900 border border-slate-800 p-4 sm:p-5 flex-1 flex flex-col min-h-[240px]">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-sm font-bold uppercase tracking-wider text-slate-300 flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            Serve Toss History
+          </h2>
+          <button id="btnClearHistory" class="text-xs text-slate-400 hover:text-rose-400 transition">Clear</button>
+        </div>
+
+        <div class="overflow-y-auto max-h-[260px] pr-1 space-y-2 flex-1" id="serveHistoryList">
+          <div id="emptyHistoryMsg" class="h-32 flex flex-col items-center justify-center text-center text-slate-500 text-xs p-4 border border-dashed border-slate-800 rounded-xl">
+            <p>No serves logged yet.</p>
+            <p class="mt-1 text-[11px]">Calibrate net height and toss the ball to record measurements.</p>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- Toast Notification Container (Replaces alert()) -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Application Logic -->
+  <script>
+    /**
+     * TT Serve Toss Height Analyzer
+     * Real-time computer vision & optical calibration web app for measuring
+     * table tennis serve toss height against the 15.25 cm net & 16.0 cm ITTF rule.
+     */
+    (function () {
+      // --- DOM Elements ---
+      const canvas = document.getElementById('visionCanvas');
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      const video = document.getElementById('sourceVideo');
+      const canvasContainer = document.getElementById('canvasContainer');
+
+      // Offscreen processing canvas for fast pixel analysis
+      const procCanvas = document.createElement('canvas');
+      const procCtx = procCanvas.getContext('2d', { willReadFrequently: true });
+
+      // Buttons & Inputs
+      const btnStartCam = document.getElementById('btnStartCam');
+      const btnSwitchCam = document.getElementById('btnSwitchCam');
+      const videoUpload = document.getElementById('videoUpload');
+      const btnSimMode = document.getElementById('btnSimMode');
+      const simControlsOverlay = document.getElementById('simControlsOverlay');
+      const videoPlaybackOverlay = document.getElementById('videoPlaybackOverlay');
+      const btnPlayPauseVideo = document.getElementById('btnPlayPauseVideo');
+      const btnSlowMoVideo = document.getElementById('btnSlowMoVideo');
+
+      const btnModeCalibrate = document.getElementById('btnModeCalibrate');
+      const btnModeSampleBall = document.getElementById('btnModeSampleBall');
+      const btnResetToss = document.getElementById('btnResetToss');
+      const btnRecordServe = document.getElementById('btnRecordServe');
+      const btnClearCalibration = document.getElementById('btnClearCalibration');
+      const btnClearHistory = document.getElementById('btnClearHistory');
+
+      const refHeightInput = document.getElementById('refHeightInput');
+      const calPixelDist = document.getElementById('calPixelDist');
+      const calPxPerCm = document.getElementById('calPxPerCm');
+      const scaleReadout = document.getElementById('scaleReadout');
+      const fpsCounter = document.getElementById('fpsCounter');
+
+      const targetColorSwatch = document.getElementById('targetColorSwatch');
+      const presetOrangeBall = document.getElementById('presetOrangeBall');
+      const presetWhiteBall = document.getElementById('presetWhiteBall');
+      const toleranceSlider = document.getElementById('toleranceSlider');
+      const toleranceVal = document.getElementById('toleranceVal');
+      const minPixelsSlider = document.getElementById('minPixelsSlider');
+      const minPixelsVal = document.getElementById('minPixelsVal');
+      const autoDetectToggle = document.getElementById('autoDetectToggle');
+
+      const stepBadge = document.getElementById('stepBadge');
+      const instructionText = document.getElementById('instructionText');
+
+      // HUD Elements
+      const hudHeightCm = document.getElementById('hudHeightCm');
+      const hudNetRatio = document.getElementById('hudNetRatio');
+      const hudVerdictBadge = document.getElementById('hudVerdictBadge');
+      const trackingStateDot = document.getElementById('trackingStateDot');
+      const serveHistoryList = document.getElementById('serveHistoryList');
+      const emptyHistoryMsg = document.getElementById('emptyHistoryMsg');
+
+      // --- Application State ---
+      const ITTF_LEGAL_CM = 16.0;
+      const STANDARD_NET_CM = 15.25;
+
+      const state = {
+        inputSource: 'sim', // 'camera' | 'video' | 'sim'
+        facingMode: 'environment',
+        mediaStream: null,
+        interactionMode: 'calibrate', // 'calibrate' | 'sample_ball' | 'track'
+
+        // Calibration points in normalized canvas coordinates (0..1) so resize never breaks calibration
+        calPoints: [], // [{x, y}, {x, y}]
+        refHeightCm: 15.25,
+        pixelsPerCm: null,
+
+        // Ball tracking color & thresholds
+        targetRGB: { r: 255, g: 135, b: 20 },
+        colorTolerance: 45,
+        minBlobPixels: 12,
+
+        // Ball kinematics & trajectory
+        ballPos: null, // { x, y, radius } in canvas pixels
+        trail: [], // array of { x, y, t }
+        releasePoint: null, // { x, y } lowest point before upward toss
+        apexPoint: null, // { x, y } highest point reached during toss
+        currentTossCm: 0,
+        maxTossCm: 0,
+        tossPhase: 'idle', // 'idle' | 'rising' | 'falling' | 'completed'
+        serveCount: 0,
+        history: [],
+
+        // Simulated Table Tennis Scene State
+        sim: {
+          activeToss: null, // { startTime, duration, targetCm, startX, startY }
+          ballX: 0.72,
+          ballY: 0.68,
+          netTopNorm: { x: 0.50, y: 0.54 },
+          netBotNorm: { x: 0.50, y: 0.70 },
+        },
+
+        // FPS calculation
+        lastFrameTime: performance.now(),
+        frameCount: 0,
+        fps: 0,
+      };
+
+      // --- Utility: Toast Notification (No alert()) ---
+      function showToast(message, type = 'info') {
+        const container = document.getElementById('toastContainer');
+        const toast = document.createElement('div');
+        const colors = {
+          info: 'bg-slate-800 border-sky-500/50 text-sky-200',
+          success: 'bg-emerald-950/90 border-emerald-500/60 text-emerald-200',
+          warn: 'bg-amber-950/90 border-amber-500/60 text-amber-200',
+          error: 'bg-rose-950/90 border-rose-500/60 text-rose-200',
+        };
+        toast.className = `pointer-events-auto px-4 py-2.5 rounded-xl border shadow-xl text-xs font-medium backdrop-blur-md transition-all duration-300 transform translate-y-2 opacity-0 ${colors[type] || colors.info}`;
+        toast.textContent = message;
+        container.appendChild(toast);
+
+        requestAnimationFrame(() => {
+          toast.classList.remove('translate-y-2', 'opacity-0');
+        });
+
+        setTimeout(() => {
+          toast.classList.add('opacity-0', 'translate-y-2');
+          setTimeout(() => toast.remove(), 300);
+        }, 3200);
+      }
+
+      // --- Canvas Responsive Sizing ---
+      function resizeCanvas() {
+        const rect = canvasContainer.getBoundingClientRect();
+        if (rect.width > 0 && rect.height > 0) {
+          canvas.width = Math.round(rect.width);
+          canvas.height = Math.round(rect.height);
+
+          // Processing canvas runs at lower resolution for smooth 60fps CV
+          const aspect = canvas.width / canvas.height;
+          procCanvas.width = 320;
+          procCanvas.height = Math.round(320 / aspect);
+
+          recalculateCalibration();
+        }
+      }
+      window.addEventListener('resize', resizeCanvas);
+
+      // --- Calibration Calculation ---
+      function recalculateCalibration() {
+        state.refHeightCm = parseFloat(refHeightInput.value) || STANDARD_NET_CM;
+
+        if (state.calPoints.length === 2) {
+          const p1 = {
+            x: state.calPoints[0].x * canvas.width,
+            y: state.calPoints[0].y * canvas.height
+          };
+          const p2 = {
+            x: state.calPoints[1].x * canvas.width,
+            y: state.calPoints[1].y * canvas.height
+          };
+          const pixelDist = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+
+          if (pixelDist > 5) {
+            state.pixelsPerCm = pixelDist / state.refHeightCm;
+            calPixelDist.textContent = `${pixelDist.toFixed(1)} px`;
+            calPxPerCm.textContent = `${state.pixelsPerCm.toFixed(2)} px/cm`;
+            scaleReadout.textContent = `${state.pixelsPerCm.toFixed(2)} px/cm`;
+            scaleReadout.className = 'text-emerald-400 font-semibold';
+            return;
+          }
+        }
+
+        state.pixelsPerCm = null;
+        calPixelDist.textContent = '— px';
+        calPxPerCm.textContent = '— px/cm';
+        scaleReadout.textContent = 'Uncalibrated';
+        scaleReadout.className = 'text-amber-400 font-semibold';
+      }
+
+      // --- Interaction Mode Management ---
+      function setInteractionMode(mode) {
+        state.interactionMode = mode;
+
+        // Reset button highlights
+        btnModeCalibrate.className = 'p-3 rounded-xl bg-slate-800 hover:bg-slate-750 border border-slate-700 text-slate-200 text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition';
+        btnModeSampleBall.className = 'p-3 rounded-xl bg-slate-800 hover:bg-slate-750 border border-slate-700 text-slate-200 text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition';
+
+        if (mode === 'calibrate') {
+          btnModeCalibrate.className = 'p-3 rounded-xl bg-amber-500/20 border border-amber-500/60 text-amber-300 text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition shadow-sm';
+          stepBadge.textContent = 'Step 1: Calibrate';
+          stepBadge.className = 'px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-400 border border-amber-500/30 text-xs font-bold uppercase tracking-wider';
+          instructionText.innerHTML = 'Click two points on the video: <strong class="text-amber-300">top of the net</strong> and <strong class="text-amber-300">table surface</strong> (' + state.refHeightCm + ' cm).';
+        } else if (mode === 'sample_ball') {
+          btnModeSampleBall.className = 'p-3 rounded-xl bg-sky-500/20 border border-sky-500/60 text-sky-300 text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition shadow-sm';
+          stepBadge.textContent = 'Step 2: Sample Ball';
+          stepBadge.className = 'px-2.5 py-1 rounded-lg bg-sky-500/15 text-sky-400 border border-sky-500/30 text-xs font-bold uppercase tracking-wider';
+          instructionText.innerHTML = 'Click directly on the <strong class="text-sky-300">table tennis ball</strong> in the frame to lock onto its color.';
+        } else {
+          stepBadge.textContent = 'Live Tracking';
+          stepBadge.className = 'px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 text-xs font-bold uppercase tracking-wider';
+          instructionText.innerHTML = 'Ready! Toss the ball vertically from an open palm. Minimum legal height: <strong class="text-emerald-300">16.0 cm</strong>.';
+        }
+      }
+
+      // --- Reset Toss Telemetry ---
+      function resetTossMeasurement() {
+        state.trail = [];
+        state.releasePoint = null;
+        state.apexPoint = null;
+        state.currentTossCm = 0;
+        state.maxTossCm = 0;
+        state.tossPhase = 'idle';
+        updateHUD(0);
+      }
+
+      // --- Update HUD Display ---
+      function updateHUD(heightCm) {
+        hudHeightCm.textContent = heightCm.toFixed(1);
+        const netRatio = heightCm / STANDARD_NET_CM;
+        hudNetRatio.textContent = `${netRatio.toFixed(2)}x Net Height`;
+
+        if (heightCm <= 0.2) {
+          hudVerdictBadge.textContent = 'AWAITING TOSS';
+          hudVerdictBadge.className = 'mt-2.5 px-2.5 py-1 rounded-lg text-center text-xs font-bold tracking-wide bg-slate-800 text-slate-300 border border-slate-700';
+        } else if (heightCm >= ITTF_LEGAL_CM) {
+          hudVerdictBadge.textContent = 'LEGAL TOSS (≥ 16.0 cm)';
+          hudVerdictBadge.className = 'mt-2.5 px-2.5 py-1 rounded-lg text-center text-xs font-bold tracking-wide bg-emerald-500/20 text-emerald-300 border border-emerald-500/50';
+        } else {
+          hudVerdictBadge.textContent = 'ILLEGAL / LOW (< 16.0 cm)';
+          hudVerdictBadge.className = 'mt-2.5 px-2.5 py-1 rounded-lg text-center text-xs font-bold tracking-wide bg-rose-500/20 text-rose-300 border border-rose-500/50';
+        }
+      }
+
+      // --- Log Serve to History ---
+      function logServeToHistory(heightCm) {
+        if (!state.pixelsPerCm) {
+          showToast('Please calibrate the net height first before logging.', 'warn');
+          return;
+        }
+        if (heightCm < 1.0) {
+          showToast('No valid toss detected to log.', 'warn');
+          return;
+        }
+
+        state.serveCount += 1;
+        const isLegal = heightCm >= ITTF_LEGAL_CM;
+        const netRatio = (heightCm / STANDARD_NET_CM).toFixed(2);
+        const timestamp = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+        const entry = {
+          id: state.serveCount,
+          heightCm: heightCm.toFixed(1),
+          netRatio,
+          isLegal,
+          timestamp
+        };
+        state.history.unshift(entry);
+        renderHistory();
+        showToast(`Serve #${entry.id} logged: ${entry.heightCm} cm (${isLegal ? 'Legal' : 'Low'})`, isLegal ? 'success' : 'error');
+      }
+
+      function renderHistory() {
+        if (state.history.length === 0) {
+          serveHistoryList.innerHTML = '';
+          serveHistoryList.appendChild(emptyHistoryMsg);
+          return;
+        }
+
+        serveHistoryList.innerHTML = state.history.map(item => `
+          <div class="p-3 rounded-xl bg-slate-950/80 border ${item.isLegal ? 'border-emerald-500/30' : 'border-rose-500/30'} flex items-center justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-bold text-slate-400 font-mono">#${item.id}</span>
+                <span class="text-base font-extrabold font-mono text-white">${item.heightCm} cm</span>
+                <span class="text-[11px] font-mono text-slate-400">(${item.netRatio}x net)</span>
+              </div>
+              <span class="text-[11px] text-slate-500">${item.timestamp}</span>
+            </div>
+            <span class="px-2.5 py-1 rounded-lg text-[11px] font-bold ${item.isLegal ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30' : 'bg-rose-500/15 text-rose-400 border border-rose-500/30'}">
+              ${item.isLegal ? 'LEGAL' : 'TOO LOW'}
+            </span>
+          </div>
+        `).join('');
+      }
+
+      // --- Input Source Handlers ---
+      function stopMediaStream() {
+        if (state.mediaStream) {
+          state.mediaStream.getTracks().forEach(track => track.stop());
+          state.mediaStream = null;
+        }
+      }
+
+      async function startCamera() {
+        try {
+          stopMediaStream();
+          simControlsOverlay.classList.add('hidden');
+          videoPlaybackOverlay.classList.add('hidden');
+
+          const constraints = {
+            video: {
+              facingMode: state.facingMode,
+              width: { ideal: 1280 },
+              height: { ideal: 720 }
+            },
+            audio: false
+          };
+
+          const stream = await navigator.mediaDevices.getUserMedia(constraints);
+          state.mediaStream = stream;
+          state.inputSource = 'camera';
+          video.srcObject = stream;
+          await video.play();
+
+          btnSwitchCam.classList.remove('hidden');
+          resetTossMeasurement();
+          showToast('Live camera connected!', 'success');
+        } catch (err) {
+          console.error('Camera error:', err);
+          showToast('Camera unavailable or permission denied. Try Demo Sim or Video Upload.', 'error');
+        }
+      }
+
+      function activateDemoSim() {
+        stopMediaStream();
+        video.pause();
+        video.srcObject = null;
+        state.inputSource = 'sim';
+
+        simControlsOverlay.classList.remove('hidden');
+        videoPlaybackOverlay.classList.add('hidden');
+        btnSwitchCam.classList.add('hidden');
+
+        // Auto-calibrate net in demo simulation so user can test immediately, while still allowing manual recalibration
+        state.calPoints = [
+          { x: state.sim.netTopNorm.x, y: state.sim.netTopNorm.y },
+          { x: state.sim.netBotNorm.x, y: state.sim.netBotNorm.y }
+        ];
+        refHeightInput.value = '15.25';
+        recalculateCalibration();
+
+        // Set ball color to Orange 3-Star
+        setBallTargetColor(255, 130, 15);
+        resetTossMeasurement();
+        setInteractionMode('track');
+        showToast('Simulated table tennis court active! Click a toss button below the video.', 'info');
+      }
+
+      function triggerSimulatedToss(targetCm) {
+        if (state.inputSource !== 'sim') return;
+        resetTossMeasurement();
+        state.sim.activeToss = {
+          startTime: performance.now(),
+          duration: 1500, // 1.5s realistic parabolic toss
+          targetCm: targetCm,
+          startX: 0.72,
+          startY: 0.68
+        };
+      }
+
+      // --- Ball Color Target Helper ---
+      function setBallTargetColor(r, g, b) {
+        state.targetRGB = { r, g, b };
+        targetColorSwatch.style.backgroundColor = `rgb(${r}, ${g}, ${b})`;
+      }
+
+      // --- Canvas Pointer / Touch Click Handler ---
+      function handleCanvasClick(clientX, clientY) {
+        const rect = canvas.getBoundingClientRect();
+        const x = clientX - rect.left;
+        const y = clientY - rect.top;
+        const normX = Math.max(0, Math.min(1, x / rect.width));
+        const normY = Math.max(0, Math.min(1, y / rect.height));
+
+        if (state.interactionMode === 'calibrate') {
+          if (state.calPoints.length >= 2) {
+            state.calPoints = [];
+          }
+          state.calPoints.push({ x: normX, y: normY });
+          recalculateCalibration();
+
+          if (state.calPoints.length === 1) {
+            showToast('Top point set. Now click the bottom of the net / table surface.', 'info');
+          } else if (state.calPoints.length === 2) {
+            showToast(`Net calibrated (${state.pixelsPerCm.toFixed(2)} px/cm). Now tracking ball!`, 'success');
+            setInteractionMode('track');
+          }
+        } else if (state.interactionMode === 'sample_ball') {
+          // Sample 5x5 average pixel color around click on display canvas
+          const canvasX = Math.round(normX * canvas.width);
+          const canvasY = Math.round(normY * canvas.height);
+          const sampleSize = 5;
+          const half = Math.floor(sampleSize / 2);
+          const sx = Math.max(0, canvasX - half);
+          const sy = Math.max(0, canvasY - half);
+          const imgData = ctx.getImageData(sx, sy, sampleSize, sampleSize).data;
+
+          let rSum = 0, gSum = 0, bSum = 0, count = 0;
+          for (let i = 0; i < imgData.length; i += 4) {
+            rSum += imgData[i];
+            gSum += imgData[i + 1];
+            bSum += imgData[i + 2];
+            count++;
+          }
+          const r = Math.round(rSum / count);
+          const g = Math.round(gSum / count);
+          const b = Math.round(bSum / count);
+
+          setBallTargetColor(r, g, b);
+          resetTossMeasurement();
+          setInteractionMode('track');
+          showToast(`Ball color locked: RGB(${r}, ${g}, ${b})`, 'success');
+        }
+      }
+
+      canvas.addEventListener('click', (e) => {
+        handleCanvasClick(e.clientX, e.clientY);
+      });
+
+      // --- Simulated Court & Ball Renderer ---
+      function renderSimulatedScene(now) {
+        const w = canvas.width;
+        const h = canvas.height;
+
+        // Studio background gradient
+        const bgGrad = ctx.createLinearGradient(0, 0, 0, h);
+        bgGrad.addColorStop(0, '#0f172a');
+        bgGrad.addColorStop(1, '#1e293b');
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, w, h);
+
+        // Subtle grid lines
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.06)';
+        ctx.lineWidth = 1;
+        for (let gx = 0; gx < w; gx += 40) {
+          ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke();
+        }
+        for (let gy = 0; gy < h; gy += 40) {
+          ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke();
+        }
+
+        // Table surface (ITTF Blue)
+        const tableY = h * 0.70;
+        const tableLeft = w * 0.12;
+        const tableRight = w * 0.88;
+        ctx.fillStyle = '#1d4ed8';
+        ctx.fillRect(tableLeft, tableY, tableRight - tableLeft, h * 0.035);
+        // White table top edge line
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(tableLeft, tableY, tableRight - tableLeft, 4);
+
+        // Table legs
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(tableLeft + 30, tableY + h * 0.035, 14, h * 0.25);
+        ctx.fillRect(tableRight - 44, tableY + h * 0.035, 14, h * 0.25);
+
+        // Net Assembly at center (15.25 cm height)
+        const netX = w * state.sim.netTopNorm.x;
+        const netTopY = h * state.sim.netTopNorm.y;
+        const netBotY = h * state.sim.netBotNorm.y;
+
+        // Net mesh
+        ctx.fillStyle = 'rgba(226, 232, 240, 0.25)';
+        ctx.fillRect(netX - 4, netTopY, 8, netBotY - netTopY);
+        // White top tape of net
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(netX - 5, netTopY, 10, 6);
+        // Net post
+        ctx.fillStyle = '#64748b';
+        ctx.fillRect(netX - 3, netTopY - 4, 6, netBotY - netTopY + 8);
+
+        // Update simulated ball kinematics
+        let ballNormX = state.sim.ballX;
+        let ballNormY = state.sim.ballY;
+
+        if (state.sim.activeToss) {
+          const toss = state.sim.activeToss;
+          const elapsed = now - toss.startTime;
+          const t = Math.min(1, elapsed / toss.duration);
+
+          // Parabolic arc: peak at t = 0.5
+          const netPxHeight = (state.sim.netBotNorm.y - state.sim.netTopNorm.y) * h;
+          const pxPerCm = netPxHeight / STANDARD_NET_CM;
+          const peakDisplacementPx = toss.targetCm * pxPerCm;
+          const peakDisplacementNorm = peakDisplacementPx / h;
+
+          // y(t) = startY - 4 * peak * t * (1 - t)
+          ballNormY = toss.startY - 4 * peakDisplacementNorm * t * (1 - t);
+          ballNormX = toss.startX - 0.04 * t; // slight upward/inward drift
+
+          if (t >= 1) {
+            state.sim.activeToss = null;
+          }
+        }
+
+        const bx = ballNormX * w;
+        const by = ballNormY * h;
+        const ballRadius = Math.max(9, Math.round(w * 0.013));
+
+        // Draw Server's Open Hand / Palm beneath initial ball position
+        ctx.fillStyle = '#eab308';
+        ctx.beginPath();
+        ctx.roundRect(bx - 18, state.sim.ballY * h + ballRadius + 2, 36, 8, 4);
+        ctx.fill();
+
+        // Draw 40mm Orange Table Tennis Ball
+        const ballGrad = ctx.createRadialGradient(bx - ballRadius * 0.3, by - ballRadius * 0.3, 2, bx, by, ballRadius);
+        ballGrad.addColorStop(0, '#ffedd5');
+        ballGrad.addColorStop(0.35, '#fb923c');
+        ballGrad.addColorStop(1, '#ea580c');
+        ctx.fillStyle = ballGrad;
+        ctx.beginPath();
+        ctx.arc(bx, by, ballRadius, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // --- Computer Vision: Color & Centroid Ball Detection ---
+      function detectBallInFrame() {
+        const pw = procCanvas.width;
+        const ph = procCanvas.height;
+
+        // Copy current visual canvas to small processing canvas
+        procCtx.drawImage(canvas, 0, 0, pw, ph);
+        const frame = procCtx.getImageData(0, 0, pw, ph).data;
+
+        const tr = state.targetRGB.r;
+        const tg = state.targetRGB.g;
+        const tb = state.targetRGB.b;
+        const tolSq = state.colorTolerance * state.colorTolerance * 3;
+
+        let sumX = 0;
+        let sumY = 0;
+        let matchCount = 0;
+        let minX = pw, maxX = 0, minY = ph, maxY = 0;
+
+        // First pass: find all pixels within color distance threshold
+        const matchedCoords = [];
+        for (let y = 0; y < ph; y++) {
+          for (let x = 0; x < pw; x++) {
+            const idx = (y * pw + x) * 4;
+            const dr = frame[idx] - tr;
+            const dg = frame[idx + 1] - tg;
+            const db = frame[idx + 2] - tb;
+            const distSq = dr * dr + dg * dg + db * db;
+
+            if (distSq <= tolSq) {
+              matchedCoords.push({ x, y });
+              sumX += x;
+              sumY += y;
+              matchCount++;
+            }
+          }
+        }
+
+        if (matchCount < state.minBlobPixels) {
+          state.ballPos = null;
+          trackingStateDot.className = 'w-2.5 h-2.5 rounded-full bg-slate-600';
+          return null;
+        }
+
+        // Initial centroid
+        let cx = sumX / matchCount;
+        let cy = sumY / matchCount;
+
+        // Second pass: outlier rejection (filter pixels far from initial cluster centroid)
+        let cleanSumX = 0, cleanSumY = 0, cleanCount = 0;
+        const maxClusterRadius = 35; // in processing canvas px
+        for (let i = 0; i < matchedCoords.length; i++) {
+          const pt = matchedCoords[i];
+          const d = Math.hypot(pt.x - cx, pt.y - cy);
+          if (d <= maxClusterRadius) {
+            cleanSumX += pt.x;
+            cleanSumY += pt.y;
+            cleanCount++;
+            if (pt.x < minX) minX = pt.x;
+            if (pt.x > maxX) maxX = pt.x;
+            if (pt.y < minY) minY = pt.y;
+            if (pt.y > maxY) maxY = pt.y;
+          }
+        }
+
+        if (cleanCount < state.minBlobPixels) {
+          state.ballPos = null;
+          trackingStateDot.className = 'w-2.5 h-2.5 rounded-full bg-slate-600';
+          return null;
+        }
+
+        const scaleX = canvas.width / pw;
+        const scaleY = canvas.height / ph;
+
+        const finalX = (cleanSumX / cleanCount) * scaleX;
+        const finalY = (cleanSumY / cleanCount) * scaleY;
+        const radius = Math.max(10, ((maxX - minX) * scaleX) / 2);
+
+        state.ballPos = { x: finalX, y: finalY, radius };
+        trackingStateDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]';
+        return state.ballPos;
+      }
+
+      // --- Kinematics & Toss Cycle State Machine ---
+      function updateTossKinematics(ball, now) {
+        if (!ball) return;
+
+        // Add to trajectory trail
+        state.trail.push({ x: ball.x, y: ball.y, t: now });
+        if (state.trail.length > 90) {
+          state.trail.shift();
+        }
+
+        // Initialize release point if idle
+        if (!state.releasePoint) {
+          state.releasePoint = { x: ball.x, y: ball.y };
+          state.apexPoint = { x: ball.x, y: ball.y };
+          state.tossPhase = 'idle';
+          return;
+        }
+
+        // In Canvas coordinates, Y increases downwards.
+        // Therefore, smaller Y = higher physical position.
+        const upwardThresholdPx = 12; // minimum upward motion to consider a toss started
+
+        if (state.tossPhase === 'idle' || state.tossPhase === 'completed') {
+          // If ball moves lower (resting in hand before toss), update baseline release point
+          if (ball.y > state.releasePoint.y) {
+            state.releasePoint = { x: ball.x, y: ball.y };
+            state.apexPoint = { x: ball.x, y: ball.y };
+          }
+          // Detect upward launch
+          if (state.releasePoint.y - ball.y > upwardThresholdPx) {
+            state.tossPhase = 'rising';
+            state.apexPoint = { x: ball.x, y: ball.y };
+            state.maxTossCm = 0;
+          }
+        } else if (state.tossPhase === 'rising') {
+          // Update highest apex reached
+          if (ball.y < state.apexPoint.y) {
+            state.apexPoint = { x: ball.x, y: ball.y };
+          }
+          // Detect transition from rising to falling (ball drops 10px below apex)
+          if (ball.y - state.apexPoint.y > 10) {
+            state.tossPhase = 'falling';
+          }
+        } else if (state.tossPhase === 'falling') {
+          // Check if ball returned near release level
+          if (ball.y >= state.releasePoint.y - 8) {
+            state.tossPhase = 'completed';
+            if (autoDetectToggle.checked && state.maxTossCm >= 3.0) {
+              logServeToHistory(state.maxTossCm);
+            }
+            // Reset baseline for next serve after short delay
+            state.releasePoint = { x: ball.x, y: ball.y };
+            state.apexPoint = { x: ball.x, y: ball.y };
+          }
+        }
+
+        // Compute toss height in cm if calibrated
+        if (state.pixelsPerCm && state.releasePoint && state.apexPoint) {
+          const verticalDisplacementPx = Math.max(0, state.releasePoint.y - state.apexPoint.y);
+          const heightCm = verticalDisplacementPx / state.pixelsPerCm;
+          state.currentTossCm = heightCm;
+          if (heightCm > state.maxTossCm) {
+            state.maxTossCm = heightCm;
+          }
+          updateHUD(state.maxTossCm);
+        }
+      }
+
+      // --- Render Overlays (Calibration Ruler, Trajectory, Apex, Legal Threshold Line) ---
+      function renderOverlays() {
+        const w = canvas.width;
+        const h = canvas.height;
+
+        // 1. Draw Net Calibration Line & Endpoints
+        if (state.calPoints.length > 0) {
+          const p1 = { x: state.calPoints[0].x * w, y: state.calPoints[0].y * h };
+
+          // First point marker
+          ctx.fillStyle = '#fbbf24';
+          ctx.beginPath();
+          ctx.arc(p1.x, p1.y, 6, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+
+          if (state.calPoints.length === 2) {
+            const p2 = { x: state.calPoints[1].x * w, y: state.calPoints[1].y * h };
+
+            // Dashed calibration ruler line
+            ctx.save();
+            ctx.strokeStyle = '#fbbf24';
+            ctx.lineWidth = 2.5;
+            ctx.setLineDash([6, 4]);
+            ctx.beginPath();
+            ctx.moveTo(p1.x, p1.y);
+            ctx.lineTo(p2.x, p2.y);
+            ctx.stroke();
+            ctx.restore();
+
+            // Second point marker
+            ctx.fillStyle = '#fbbf24';
+            ctx.beginPath();
+            ctx.arc(p2.x, p2.y, 6, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // Label pill
+            const midX = (p1.x + p2.x) / 2;
+            const midY = (p1.y + p2.y) / 2;
+            const label = `Ref: ${state.refHeightCm} cm`;
+            ctx.font = '600 11px "JetBrains Mono", monospace';
+            const textW = ctx.measureText(label).width;
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+            ctx.beginPath();
+            ctx.roundRect(midX + 10, midY - 12, textW + 12, 22, 6);
+            ctx.fill();
+            ctx.fillStyle = '#fbbf24';
+            ctx.fillText(label, midX + 16, midY + 3);
+          }
+        }
+
+        // 2. Draw Ball Trajectory Trail
+        if (state.trail.length > 1) {
+          for (let i = 1; i < state.trail.length; i++) {
+            const alpha = i / state.trail.length;
+            ctx.strokeStyle = `rgba(56, 189, 248, ${alpha * 0.85})`;
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(state.trail[i - 1].x, state.trail[i - 1].y);
+            ctx.lineTo(state.trail[i].x, state.trail[i].y);
+            ctx.stroke();
+          }
+        }
+
+        // 3. Draw Release Baseline, 16.0 cm Legal Threshold Line & Apex Measurement Ruler
+        if (state.releasePoint && state.pixelsPerCm) {
+          const relY = state.releasePoint.y;
+          const relX = state.releasePoint.x;
+
+          // Release baseline (Palm level)
+          ctx.save();
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.75)';
+          ctx.lineWidth = 1.5;
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath();
+          ctx.moveTo(relX - 65, relY);
+          ctx.lineTo(relX + 65, relY);
+          ctx.stroke();
+
+          // 16.0 cm ITTF Legal Minimum Height Target Line
+          const legalY = relY - (ITTF_LEGAL_CM * state.pixelsPerCm);
+          if (legalY > 10) {
+            ctx.strokeStyle = 'rgba(16, 185, 129, 0.65)';
+            ctx.lineWidth = 1.5;
+            ctx.setLineDash([6, 4]);
+            ctx.beginPath();
+            ctx.moveTo(relX - 75, legalY);
+            ctx.lineTo(relX + 75, legalY);
+            ctx.stroke();
+
+            ctx.font = '600 10px "JetBrains Mono", monospace';
+            ctx.fillStyle = '#34d399';
+            ctx.fillText('16.0cm MIN', relX + 80, legalY + 3);
+          }
+          ctx.restore();
+
+          // If apex is meaningfully above release point, draw vertical height measurement bar
+          if (state.apexPoint && (relY - state.apexPoint.y) > 8) {
+            const apexY = state.apexPoint.y;
+            const apexX = state.apexPoint.x;
+            const isLegal = state.maxTossCm >= ITTF_LEGAL_CM;
+            const color = isLegal ? '#10b981' : '#f43f5e';
+
+            // Apex horizontal marker
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(apexX - 30, apexY);
+            ctx.lineTo(apexX + 30, apexY);
+            ctx.stroke();
+
+            // Vertical measurement line connecting release Y to apex Y
+            ctx.beginPath();
+            ctx.moveTo(apexX, relY);
+            ctx.lineTo(apexX, apexY);
+            ctx.stroke();
+
+            // Apex dot
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            ctx.arc(apexX, apexY, 5, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Floating height readout badge near apex
+            const badgeText = `${state.maxTossCm.toFixed(1)} cm`;
+            ctx.font = '700 12px "JetBrains Mono", monospace';
+            const tw = ctx.measureText(badgeText).width;
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+            ctx.beginPath();
+            ctx.roundRect(apexX - tw / 2 - 8, apexY - 28, tw + 16, 22, 6);
+            ctx.fill();
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+            ctx.fillStyle = color;
+            ctx.fillText(badgeText, apexX - tw / 2, apexY - 13);
+          }
+        }
+
+        // 4. Draw Tracked Ball Reticle
+        if (state.ballPos) {
+          const { x, y, radius } = state.ballPos;
+          ctx.strokeStyle = '#38bdf8';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.arc(x, y, radius + 4, 0, Math.PI * 2);
+          ctx.stroke();
+
+          // Crosshair center
+          ctx.fillStyle = '#38bdf8';
+          ctx.beginPath();
+          ctx.arc(x, y, 2.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // --- Main Animation & Computer Vision Loop ---
+      function mainLoop(now) {
+        // Calculate FPS
+        state.frameCount++;
+        if (now - state.lastFrameTime >= 1000) {
+          state.fps = state.frameCount;
+          state.frameCount = 0;
+          state.lastFrameTime = now;
+          fpsCounter.textContent = `${state.fps} FPS`;
+        }
+
+        // 1. Render current frame source onto canvas
+        if (state.inputSource === 'sim') {
+          renderSimulatedScene(now);
+        } else if ((state.inputSource === 'camera' || state.inputSource === 'video') && video.readyState >= 2) {
+          // Maintain aspect ratio fit inside canvas
+          const vw = video.videoWidth || canvas.width;
+          const vh = video.videoHeight || canvas.height;
+          const scale = Math.min(canvas.width / vw, canvas.height / vh);
+          const drawW = vw * scale;
+          const drawH = vh * scale;
+          const offsetX = (canvas.width - drawW) / 2;
+          const offsetY = (canvas.height - drawH) / 2;
+
+          ctx.fillStyle = '#090d16';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(video, offsetX, offsetY, drawW, drawH);
+        }
+
+        // 2. Run real-time color centroid ball detection
+        const detectedBall = detectBallInFrame();
+
+        // 3. Update toss height physics & state machine
+        updateTossKinematics(detectedBall, now);
+
+        // 4. Draw calibration lines, trajectory, legal threshold & HUD overlays
+        renderOverlays();
+
+        requestAnimationFrame(mainLoop);
+      }
+
+      // --- Event Listeners ---
+      btnStartCam.addEventListener('click', startCamera);
+
+      btnSwitchCam.addEventListener('click', () => {
+        state.facingMode = state.facingMode === 'environment' ? 'user' : 'environment';
+        startCamera();
+      });
+
+      videoUpload.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        stopMediaStream();
+        const url = URL.createObjectURL(file);
+        video.srcObject = null;
+        video.src = url;
+        video.playbackRate = 1.0;
+        video.play();
+
+        state.inputSource = 'video';
+        simControlsOverlay.classList.add('hidden');
+        videoPlaybackOverlay.classList.remove('hidden');
+        btnSwitchCam.classList.add('hidden');
+        btnPlayPauseVideo.textContent = 'Pause';
+        btnSlowMoVideo.textContent = '0.5x Speed';
+
+        state.calPoints = [];
+        recalculateCalibration();
+        resetTossMeasurement();
+        setInteractionMode('calibrate');
+        showToast('Video loaded! Step 1: Click top & bottom of the net to calibrate.', 'info');
+      });
+
+      btnPlayPauseVideo.addEventListener('click', () => {
+        if (video.paused) {
+          video.play();
+          btnPlayPauseVideo.textContent = 'Pause';
+        } else {
+          video.pause();
+          btnPlayPauseVideo.textContent = 'Play';
+        }
+      });
+
+      btnSlowMoVideo.addEventListener('click', () => {
+        if (video.playbackRate === 1.0) {
+          video.playbackRate = 0.5;
+          btnSlowMoVideo.textContent = '1.0x Speed';
+        } else {
+          video.playbackRate = 1.0;
+          btnSlowMoVideo.textContent = '0.5x Speed';
+        }
+      });
+
+      btnSimMode.addEventListener('click', activateDemoSim);
+
+      document.querySelectorAll('.sim-toss-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const targetCm = parseFloat(btn.getAttribute('data-sim-height'));
+          triggerSimulatedToss(targetCm);
+        });
+      });
+
+      btnModeCalibrate.addEventListener('click', () => {
+        state.calPoints = [];
+        recalculateCalibration();
+        setInteractionMode('calibrate');
+      });
+
+      btnModeSampleBall.addEventListener('click', () => {
+        setInteractionMode('sample_ball');
+      });
+
+      btnResetToss.addEventListener('click', () => {
+        resetTossMeasurement();
+        showToast('Ready for next serve.', 'info');
+      });
+
+      btnRecordServe.addEventListener('click', () => {
+        logServeToHistory(state.maxTossCm);
+      });
+
+      btnClearCalibration.addEventListener('click', () => {
+        state.calPoints = [];
+        recalculateCalibration();
+        setInteractionMode('calibrate');
+      });
+
+      refHeightInput.addEventListener('input', recalculateCalibration);
+
+      document.querySelectorAll('.ref-preset-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          refHeightInput.value = btn.getAttribute('data-ref-preset');
+          recalculateCalibration();
+        });
+      });
+
+      presetOrangeBall.addEventListener('click', () => {
+        setBallTargetColor(255, 130, 15);
+        showToast('Target color set to Orange 3-Star Ball.', 'info');
+      });
+
+      presetWhiteBall.addEventListener('click', () => {
+        setBallTargetColor(245, 245, 245);
+        showToast('Target color set to White 3-Star Ball.', 'info');
+      });
+
+      toleranceSlider.addEventListener('input', (e) => {
+        state.colorTolerance = parseInt(e.target.value, 10);
+        toleranceVal.textContent = state.colorTolerance;
+      });
+
+      minPixelsSlider.addEventListener('input', (e) => {
+        state.minBlobPixels = parseInt(e.target.value, 10);
+        minPixelsVal.textContent = state.minBlobPixels;
+      });
+
+      btnClearHistory.addEventListener('click', () => {
+        state.history = [];
+        state.serveCount = 0;
+        renderHistory();
+      });
+
+      // --- Initialization on Window Load ---
+      window.onload = function () {
+        resizeCanvas();
+        activateDemoSim(); // Start in interactive Demo Sim mode so user can immediately test tosses or switch to Live Camera
+        requestAnimationFrame(mainLoop);
+      };
+    })();
+  </script>
+</body>
+</html>
